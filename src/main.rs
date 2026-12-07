@@ -13,6 +13,8 @@ fn main() {
     println!("Day 2 Part 2: {}", d2p2);
     let d3p1 = day3::part1(&read_file("input/day3.txt"));
     println!("Day 3 Part 1: {}", d3p1);
+    let d3p2 = day3::part2(&read_file("input/day3.txt"));
+    println!("Day 3 Part 2: {}", d3p2);
 }
 
 fn read_file(path: &str) -> String {
