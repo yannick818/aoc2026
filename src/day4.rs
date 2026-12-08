@@ -48,6 +48,15 @@ impl Barcode {
         barcodes
     }
 
+    fn parse_one(input: &str) -> Self {
+        let list = input
+            .lines()
+            .flat_map(str::chars)
+            .map(Color::from)
+            .collect();
+        Self { list }
+    }
+
     fn shortest_instruction(&self) -> usize {
         Self::find_shortest(Vec::new(), self.list.as_ref())
     }
@@ -115,6 +124,11 @@ pub fn part1(input: &str) -> usize {
     sum
 }
 
+pub fn part2(input: &str) -> usize {
+    let barcode = Barcode::parse_one(input);
+    barcode.shortest_instruction()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -142,5 +156,24 @@ o??v???y
 ??b?????
 ???";
         assert_eq!(part1(input), 16);
+    }
+
+    #[test]
+    fn test_part2() {
+        let input = "rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r";
+        assert_eq!(part2(input), 16);
     }
 }
