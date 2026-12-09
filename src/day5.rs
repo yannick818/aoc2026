@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 type Number = u8;
 
@@ -52,8 +52,13 @@ struct Microwave {
 }
 
 impl Microwave {
+    fn new(number: usize) -> Self {
+        Self { number }
+    }
+
     fn press(&mut self, button: Button) {
         use Button::*;
+        let old = self.number;
         match button {
             Add(add) => {
                 let mut str = self.number.to_string();
@@ -75,6 +80,9 @@ impl Microwave {
                 let str = str.replace(from, &to.to_string());
                 self.number = str.parse().unwrap();
             }
+        }
+        if self.number > 9999 {
+            self.number = old;
         }
     }
 }
@@ -99,7 +107,27 @@ pub fn part1(input: &str) -> usize {
             }
         }
     }
+    // dbg!(&results);
     results.iter().sum()
+}
+
+pub fn part2(input: &str) -> usize {
+    let buttons = Button::parse_all(input);
+    let mut results = HashMap::new();
+    results.insert(0usize, false);
+    while let Some(number) = results
+        .iter()
+        .find(|(_, walked)| !*walked)
+        .map(|(number, _)| *number)
+    {
+        for button in buttons.iter() {
+            let mut microwave = Microwave::new(number);
+            microwave.press(*button);
+            results.entry(microwave.number).or_insert(false);
+        }
+        *results.get_mut(&number).unwrap() = true;
+    }
+    results.keys().sum()
 }
 
 #[cfg(test)]
@@ -111,5 +139,11 @@ mod tests {
     fn test_part1() {
         let input = "[9] [*9] [/2] [1->9] [oct] [bksp]";
         assert_eq!(part1(input), 4268);
+    }
+
+    #[test]
+    fn test_part2() {
+        let input = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+        assert_eq!(part2(input), 35332647);
     }
 }
