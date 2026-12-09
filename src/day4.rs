@@ -1,4 +1,6 @@
-#[derive(Clone, Copy, PartialEq, Eq)]
+use std::fmt::Debug;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Color {
     Red,
     Orange,
@@ -9,15 +11,6 @@ enum Color {
 }
 
 impl Color {
-    const ALL: [Color; 6] = [
-        Color::Red,
-        Color::Orange,
-        Color::Yellow,
-        Color::Green,
-        Color::Blue,
-        Color::Violet,
-    ];
-
     fn from(value: char) -> Option<Self> {
         match value {
             'r' => Some(Color::Red),
@@ -58,60 +51,30 @@ impl Barcode {
     }
 
     fn shortest_instruction(&self) -> usize {
-        Self::find_shortest(Vec::new(), self.list.as_ref())
-    }
-
-    fn find_shortest(instructions: Vec<Color>, remaining: &[Option<Color>]) -> usize {
-        let next_color = || {
-            let first = remaining.first().unwrap();
-            match *first {
-                Some(c) => {
-                    let mut instructions = instructions.clone();
-                    instructions.push(c);
-                    Self::find_shortest(instructions.clone(), &remaining[1..])
-                }
-                None => {
-                    let mut min = usize::MAX;
-                    let mut color = None;
-                    for c in Color::ALL {
-                        let mut instructions = instructions.clone();
-                        instructions.push(c);
-                        let new = Self::find_shortest(instructions, &remaining[1..]);
-                        if new < min {
-                            min = new;
-                            color = Some(c);
+        'outer: for i in 1..=self.list.len() {
+            let mut instruction = vec![None; i];
+            for chunk in self.list.chunks(i) {
+                for (j, c) in chunk.iter().enumerate() {
+                    match (&mut instruction[j], c) {
+                        // everything matches
+                        (_, None) => {}
+                        // set instruction
+                        (none @ None, Some(c)) => {
+                            *none = Some(c);
+                        }
+                        // check if it matches
+                        (Some(ins), Some(c)) => {
+                            if *ins != c {
+                                continue 'outer;
+                            }
                         }
                     }
-                    let mut instructions = instructions.clone();
-                    instructions.push(color.unwrap());
-                    Self::find_shortest(instructions, &remaining[1..])
                 }
             }
-        };
-        if instructions.is_empty() {
-            return next_color();
+            return i;
         }
-        if remaining.is_empty() {
-            return instructions.len();
-        }
-        if Self::is_pattern(&instructions, remaining) {
-            return instructions.len();
-        }
-        next_color()
-    }
-
-    fn is_pattern(instructions: &[Color], remaining: &[Option<Color>]) -> bool {
-        let len = instructions.len();
-        for chunk in remaining.chunks(len) {
-            for (i, c) in instructions.iter().zip(chunk) {
-                if let Some(other) = c
-                    && other != i
-                {
-                    return false;
-                }
-            }
-        }
-        true
+        dbg!(&self.list);
+        unreachable!()
     }
 }
 
@@ -156,6 +119,12 @@ o??v???y
 ??b?????
 ???";
         assert_eq!(part1(input), 16);
+    }
+
+    #[test]
+    fn test_part1_error() {
+        let input = "y??vo";
+        assert_eq!(part1(input), 5);
     }
 
     #[test]
