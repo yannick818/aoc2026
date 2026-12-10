@@ -2,11 +2,11 @@ use std::collections::{HashMap, VecDeque};
 
 type Point = (isize, isize);
 type Id = String;
-type Instructions = HashMap<Id, Position>;
+type Instructions = HashMap<Id, Instruction>;
 type Positions = HashMap<Id, Point>;
 
 #[derive(Clone)]
-enum Position {
+enum Instruction {
     Rel(Id, Point),
     Between(Id, Id),
 }
@@ -25,14 +25,14 @@ fn parse(input: &str) -> (Instructions, Positions) {
             let (a, b) = ids.split_once(" and ").unwrap();
             instructions.insert(
                 id.to_string(),
-                Position::Between(a.to_string(), b.to_string()),
+                Instruction::Between(a.to_string(), b.to_string()),
             );
         } else {
             let (point, from) = pos.split_once(" from ").unwrap();
             let (x, y) = point.split_once(',').unwrap();
             let x = x.parse().unwrap();
             let y = y.parse().unwrap();
-            instructions.insert(id.to_string(), Position::Rel(from.to_string(), (x, y)));
+            instructions.insert(id.to_string(), Instruction::Rel(from.to_string(), (x, y)));
         }
     }
     (instructions, positions)
@@ -40,12 +40,30 @@ fn parse(input: &str) -> (Instructions, Positions) {
 
 pub fn part1(input: &str) -> Point {
     let (instructions, mut positions) = parse(input);
+    find("SHOVEL", &instructions, &mut positions)
+}
+
+fn find(target: &str, instructions: &Instructions, positions: &mut Positions) -> Point {
+    let find_instruction = |id: &Id| -> (Id, Instruction) {
+        if let Some(i) = instructions.get(id) {
+            return (id.clone(), i.clone());
+        }
+        for instruction in instructions.iter() {
+            if let Instruction::Between(a, b) = instruction.1 {
+                if *a == *id {
+                    todo!()
+                }
+                return a == *id || b == *id;
+            }
+        }
+        // TODO maybe also from instruction
+        todo!()
+    };
+    let target_pos = instructions.get(target).unwrap();
     let mut queue = VecDeque::new();
-    const SHOVEL: &str = "SHOVEL";
-    let shovel = instructions.get(SHOVEL).unwrap();
-    queue.push_back((SHOVEL.to_string(), shovel));
+    queue.push_back((target.to_string(), target_pos));
     while let Some((id, pos)) = queue.pop_front() {
-        use Position::*;
+        use Instruction::*;
         // already found
         if positions.contains_key(&id) {
             continue;
@@ -82,7 +100,13 @@ pub fn part1(input: &str) -> Point {
             }
         }
     }
-    *positions.get(SHOVEL).unwrap()
+    *positions.get(target).unwrap()
+}
+
+pub fn part2(input: &str) -> Point {
+    let (instructions, mut positions) = parse(input);
+    // X is between something
+    find("X", &instructions, &mut positions)
 }
 
 #[cfg(test)]
