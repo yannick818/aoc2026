@@ -35,15 +35,41 @@ pub fn part1(input: &str) -> String {
         .collect()
 }
 
+pub fn part2(input: &str) -> String {
+    let mut parameter = Parameter::parse(input);
+    parameter.start += 100000000000000;
+    let mut seed = parameter.seed.clone();
+    seed.reserve(parameter.start);
+    for n in 1usize.. {
+        dbg!(n, seed.len());
+        if seed.len() > parameter.start + parameter.len {
+            break;
+        }
+        let new: String = seed.chars().skip(n - 1).take(n).collect();
+        let rev: String = new.chars().rev().collect();
+        seed.push_str(&rev);
+    }
+    seed.chars()
+        .skip(parameter.start - 1)
+        .take(parameter.len)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_part1() {
-        let input = "Seed: abcde
+    const INPUT: &str = "Seed: abcde
 Password start: 60
 Password length: 8";
-        assert_eq!(part1(input), "dceacbed");
+
+    #[test]
+    fn test_part1() {
+        assert_eq!(part1(INPUT), "dceacbed");
+    }
+
+    #[test]
+    fn test_part2() {
+        assert_eq!(part2(INPUT), "edebcaac");
     }
 }

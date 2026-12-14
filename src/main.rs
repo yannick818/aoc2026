@@ -45,6 +45,8 @@ fn main() {
     // println!("Day 7 Part 2: {},{}", d7p2.0, d7p2.1);
     let d8p1 = day8::part1(&read_file("input/day8.txt"));
     println!("Day 8 Part 1: {}", d8p1);
+    let d8p2 = day8::part2(&read_file("input/day8.txt"));
+    println!("Day 8 Part 2: {}", d8p2);
 }
 
 fn read_file(path: &str) -> String {
