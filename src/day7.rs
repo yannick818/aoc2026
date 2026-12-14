@@ -7,8 +7,16 @@ type Positions = HashMap<Id, Point>;
 
 #[derive(Clone)]
 enum Instruction {
+    /// X = A + D
     Rel(Id, Point),
+    /// A = X - D
+    RevRel(Id, Point),
+    /// X = (A + B)/2
     Between(Id, Id),
+    /// A = 2X - B
+    /// B = 2X - A
+    /// First Arg is X
+    RevBetween(Id, Id),
 }
 
 fn parse(input: &str) -> (Instructions, Positions) {
@@ -39,47 +47,76 @@ fn parse(input: &str) -> (Instructions, Positions) {
 }
 
 pub fn part1(input: &str) -> Point {
-    let (instructions, mut positions) = parse(input);
-    find("SHOVEL", &instructions, &mut positions)
+    let (mut instructions, mut positions) = parse(input);
+    find("SHOVEL", &mut instructions, &mut positions)
 }
 
-fn find(target: &str, instructions: &Instructions, positions: &mut Positions) -> Point {
-    let find_instruction = |id: &Id| -> (Id, Instruction) {
+fn find(target: &str, instructions: &mut Instructions, positions: &mut Positions) -> Point {
+    let mut find_instruction = |id: &Id| -> Instruction {
         if let Some(i) = instructions.get(id) {
-            return (id.clone(), i.clone());
+            return i.clone();
         }
+        let mut new_instructions = Vec::new();
         for instruction in instructions.iter() {
-            if let Instruction::Between(a, b) = instruction.1 {
-                if *a == *id {
-                    todo!()
+            match instruction.1 {
+                Instruction::Between(a, b) => {
+                    if *a == *id {
+                        let x = instruction.0;
+                        let new = Instruction::RevBetween(x.to_string(), b.to_string());
+                        new_instructions.push(new);
+                    } else if *b == *id {
+                        let x = instruction.0;
+                        let new = Instruction::RevBetween(x.to_string(), a.to_string());
+                        new_instructions.push(new);
+                    }
                 }
-                return a == *id || b == *id;
+                Instruction::Rel(a, d) if a == id => {
+                    let x = instruction.0;
+                    let new = Instruction::RevRel(x.clone(), *d);
+                    new_instructions.push(new);
+                }
+                _ => {
+                    // do not need reverse
+                }
             }
         }
-        // TODO maybe also from instruction
-        todo!()
+        for i in new_instructions.into_iter() {
+            instructions.insert(id.clone(), i);
+        }
+        instructions.get(id).unwrap().clone()
     };
-    let target_pos = instructions.get(target).unwrap();
+    let target = target.to_string();
+    let target_pos = find_instruction(&target);
     let mut queue = VecDeque::new();
-    queue.push_back((target.to_string(), target_pos));
+    queue.push_back((target.clone(), target_pos));
     while let Some((id, pos)) = queue.pop_front() {
+        dbg!(queue.len(), positions.len());
         use Instruction::*;
         // already found
         if positions.contains_key(&id) {
             continue;
         }
         match pos {
-            Rel(from, delta) => {
+            Rel(ref from, delta) => {
                 if let Some(pos) = positions.get(from) {
                     let new_pos = (pos.0 + delta.0, pos.1 + delta.1);
                     positions.insert(id, new_pos);
                 } else {
                     // find from first
-                    queue.push_back((from.clone(), instructions.get(from).unwrap()));
+                    queue.push_back((from.clone(), find_instruction(from)));
                     queue.push_back((id, pos));
                 }
             }
-            Between(a, b) => {
+            RevRel(ref x, delta) => {
+                if let Some(pos) = positions.get(x) {
+                    let new_pos = (pos.0 - delta.0, pos.1 - pos.0);
+                    positions.insert(id, new_pos);
+                } else {
+                    queue.push_back((x.clone(), find_instruction(x)));
+                    queue.push_back((id, pos));
+                }
+            }
+            Between(ref a, ref b) => {
                 let pos_a = positions.get(a);
                 let pos_b = positions.get(b);
                 if let Some(pos_a) = pos_a
@@ -90,23 +127,42 @@ fn find(target: &str, instructions: &Instructions, positions: &mut Positions) ->
                 } else {
                     // find others first
                     if pos_a.is_none() {
-                        queue.push_back((a.clone(), instructions.get(a).unwrap()));
+                        queue.push_back((a.clone(), find_instruction(a)));
                     }
                     if pos_b.is_none() {
-                        queue.push_back((b.clone(), instructions.get(b).unwrap()));
+                        queue.push_back((b.clone(), find_instruction(b)));
+                    }
+                    queue.push_back((id, pos));
+                }
+            }
+            RevBetween(ref x, ref b) => {
+                let pos_x = positions.get(x);
+                let pos_b = positions.get(b);
+                if let Some(pos_x) = pos_x
+                    && let Some(pos_b) = pos_b
+                {
+                    let new_pos = ((2 * pos_x.0 - pos_b.0), (2 * pos_x.1 - pos_b.1));
+                    positions.insert(id, new_pos);
+                } else {
+                    // find others first
+                    if pos_x.is_none() {
+                        queue.push_back((x.clone(), find_instruction(x)));
+                    }
+                    if pos_b.is_none() {
+                        queue.push_back((b.clone(), find_instruction(b)));
                     }
                     queue.push_back((id, pos));
                 }
             }
         }
     }
-    *positions.get(target).unwrap()
+    *positions.get(&target).unwrap()
 }
 
 pub fn part2(input: &str) -> Point {
-    let (instructions, mut positions) = parse(input);
+    let (mut instructions, mut positions) = parse(input);
     // X is between something
-    find("X", &instructions, &mut positions)
+    find("X", &mut instructions, &mut positions)
 }
 
 #[cfg(test)]
