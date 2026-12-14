@@ -68,7 +68,7 @@ pub fn part1(input: &str) -> Point {
 
 fn find<'l>(target: &str, instructions: &'l Instructions, positions: &mut Positions) -> Point {
     // dbg!(&instructions);
-    dbg!(instructions.len(), positions.len());
+    // dbg!(instructions.len(), positions.len());
     let find_instruction = |id: &Id| -> &'l [Instruction] { instructions.get(id).unwrap() };
     let target = target.to_string();
     let target_pos = find_instruction(&target);
@@ -79,18 +79,21 @@ fn find<'l>(target: &str, instructions: &'l Instructions, positions: &mut Positi
             queue.push_back((id.clone(), find_instruction(id)));
         }
     };
+    for (i, ins) in instructions {
+        queue.push_back((i.clone(), ins));
+    }
     'q: while let Some((id, inst_list)) = queue.pop_front() {
         // dbg!("*******************************");
         // dbg!(&id, &inst_list);
-        dbg!(&id);
-        dbg!(queue.len(), positions.len());
+        // dbg!(&id);
+        // dbg!(queue.len(), positions.len());
         // dbg!(&queue);
         // if queue.len() > 10000 {
         //     panic!()
         // }
-        if queue.iter().find(|(i, _)| *i == target).is_none() && id != target {
-            panic!()
-        }
+        // if queue.iter().find(|(i, _)| *i == target).is_none() && id != target {
+        //     panic!()
+        // }
         for inst in inst_list {
             if positions.contains_key(&target) {
                 break 'q;
