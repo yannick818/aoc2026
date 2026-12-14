@@ -5,7 +5,7 @@ type Id = String;
 type Instructions = HashMap<Id, Vec<Instruction>>;
 type Positions = HashMap<Id, Point>;
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 enum Instruction {
     /// X = A + D
     Rel(Id, Point),
@@ -66,15 +66,26 @@ pub fn part1(input: &str) -> Point {
     find("SHOVEL", &instructions, &mut positions)
 }
 
-fn find(target: &str, instructions: &Instructions, positions: &mut Positions) -> Point {
-    let find_instruction = |id: &Id| -> &[Instruction] { instructions.get(id).unwrap() };
+fn find<'l>(target: &str, instructions: &'l Instructions, positions: &mut Positions) -> Point {
+    // dbg!(&instructions);
+    let find_instruction = |id: &Id| -> &'l [Instruction] { instructions.get(id).unwrap() };
     let target = target.to_string();
     let target_pos = find_instruction(&target);
     let mut queue = VecDeque::new();
     queue.push_back((target.clone(), target_pos));
+    let add_queue = |queue: &mut VecDeque<(Id, &'l [Instruction])>, id: &Id| {
+        if queue.iter().find(|(i, _)| i == id).is_none() {
+            queue.push_back((id.clone(), find_instruction(id)));
+        }
+    };
     'q: while let Some((id, inst_list)) = queue.pop_front() {
+        // dbg!("*******************************");
+        // dbg!(&id, &inst_list);
         dbg!(queue.len(), positions.len());
-        use Instruction::*;
+        // dbg!(&queue);
+        // if queue.len() > 10000 {
+        //     panic!()
+        // }
         for inst in inst_list {
             if positions.contains_key(&target) {
                 break 'q;
@@ -83,24 +94,25 @@ fn find(target: &str, instructions: &Instructions, positions: &mut Positions) ->
             if positions.contains_key(&id) {
                 continue 'q;
             }
+            use Instruction::*;
             match inst {
                 Rel(from, delta) => {
                     if let Some(pos) = positions.get(from) {
                         let new_pos = (pos.0 + delta.0, pos.1 + delta.1);
                         positions.insert(id.clone(), new_pos);
-                    } else {
+                        continue 'q;
+                    } else if *from != target {
                         // find from first
-                        queue.push_back((from.clone(), find_instruction(from)));
-                        queue.push_back((id.clone(), inst_list));
+                        add_queue(&mut queue, from);
                     }
                 }
                 RevRel(x, delta) => {
                     if let Some(pos) = positions.get(x) {
                         let new_pos = (pos.0 - delta.0, pos.1 - pos.0);
                         positions.insert(id.clone(), new_pos);
-                    } else {
-                        queue.push_back((x.clone(), find_instruction(x)));
-                        queue.push_back((id.clone(), inst_list));
+                        continue 'q;
+                    } else if *x != target {
+                        add_queue(&mut queue, x);
                     }
                 }
                 Between(a, b) => {
@@ -111,15 +123,15 @@ fn find(target: &str, instructions: &Instructions, positions: &mut Positions) ->
                     {
                         let new_pos = ((pos_a.0 + pos_b.0) / 2, (pos_a.1 + pos_b.1) / 2);
                         positions.insert(id.clone(), new_pos);
+                        continue 'q;
                     } else {
                         // find others first
-                        if pos_a.is_none() {
-                            queue.push_back((a.clone(), find_instruction(a)));
+                        if pos_a.is_none() && *a != target {
+                            add_queue(&mut queue, a);
                         }
-                        if pos_b.is_none() {
-                            queue.push_back((b.clone(), find_instruction(b)));
+                        if pos_b.is_none() && *b != target {
+                            add_queue(&mut queue, b);
                         }
-                        queue.push_back((id.clone(), inst_list));
                     }
                 }
                 RevBetween(x, b) => {
@@ -130,19 +142,20 @@ fn find(target: &str, instructions: &Instructions, positions: &mut Positions) ->
                     {
                         let new_pos = ((2 * pos_x.0 - pos_b.0), (2 * pos_x.1 - pos_b.1));
                         positions.insert(id.clone(), new_pos);
+                        continue 'q;
                     } else {
                         // find others first
-                        if pos_x.is_none() {
-                            queue.push_back((x.clone(), find_instruction(x)));
+                        if pos_x.is_none() && *x != target {
+                            add_queue(&mut queue, x);
                         }
-                        if pos_b.is_none() {
-                            queue.push_back((b.clone(), find_instruction(b)));
+                        if pos_b.is_none() && *b != target {
+                            add_queue(&mut queue, b);
                         }
-                        queue.push_back((id.clone(), inst_list));
                     }
                 }
             }
         }
+        queue.push_back((id.clone(), inst_list));
     }
     *positions.get(&target).unwrap()
 }
