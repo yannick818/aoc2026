@@ -68,6 +68,7 @@ pub fn part1(input: &str) -> Point {
 
 fn find<'l>(target: &str, instructions: &'l Instructions, positions: &mut Positions) -> Point {
     // dbg!(&instructions);
+    dbg!(instructions.len(), positions.len());
     let find_instruction = |id: &Id| -> &'l [Instruction] { instructions.get(id).unwrap() };
     let target = target.to_string();
     let target_pos = find_instruction(&target);
@@ -81,11 +82,15 @@ fn find<'l>(target: &str, instructions: &'l Instructions, positions: &mut Positi
     'q: while let Some((id, inst_list)) = queue.pop_front() {
         // dbg!("*******************************");
         // dbg!(&id, &inst_list);
+        dbg!(&id);
         dbg!(queue.len(), positions.len());
         // dbg!(&queue);
         // if queue.len() > 10000 {
         //     panic!()
         // }
+        if queue.iter().find(|(i, _)| *i == target).is_none() && id != target {
+            panic!()
+        }
         for inst in inst_list {
             if positions.contains_key(&target) {
                 break 'q;
@@ -108,7 +113,7 @@ fn find<'l>(target: &str, instructions: &'l Instructions, positions: &mut Positi
                 }
                 RevRel(x, delta) => {
                     if let Some(pos) = positions.get(x) {
-                        let new_pos = (pos.0 - delta.0, pos.1 - pos.0);
+                        let new_pos = (pos.0 - delta.0, pos.1 - delta.1);
                         positions.insert(id.clone(), new_pos);
                         continue 'q;
                     } else if *x != target {
@@ -155,7 +160,7 @@ fn find<'l>(target: &str, instructions: &'l Instructions, positions: &mut Positi
                 }
             }
         }
-        queue.push_back((id.clone(), inst_list));
+        add_queue(&mut queue, &id);
     }
     *positions.get(&target).unwrap()
 }
