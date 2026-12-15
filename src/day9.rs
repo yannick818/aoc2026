@@ -107,6 +107,92 @@ impl Grid {
         }
         sum
     }
+
+    fn fill_obvious(&mut self) {
+        let grid = self;
+        let rows = grid.rows.len();
+        let cols = grid.rows[0].len();
+        use Connection::*;
+        use Tile::*;
+        loop {
+            let mut changed = false;
+            for row in 0..rows {
+                for col in 0..cols {
+                    let this = grid.at((row, col));
+                    if this != Damaged {
+                        continue;
+                    }
+                    let top = if row == 0 {
+                        Blocked
+                    } else {
+                        let top_pos = grid.at((row - 1, col));
+                        match top_pos {
+                            Obstruction | Horizontal | TopLeft | TopRight => Blocked,
+                            Damaged => Unknown,
+                            Vertical | BelowLeft | BelowRight => Free,
+                        }
+                    };
+                    let left = if col == 0 {
+                        Blocked
+                    } else {
+                        let left_pos = grid.at((row, col - 1));
+                        match left_pos {
+                            Damaged => Unknown,
+                            Obstruction | Vertical | TopLeft | BelowLeft => Blocked,
+                            Horizontal | TopRight | BelowRight => Free,
+                        }
+                    };
+                    let bottom = if row == rows - 1 {
+                        Blocked
+                    } else {
+                        let bottom_pos = grid.at((row + 1, col));
+                        match bottom_pos {
+                            Damaged => Unknown,
+                            Obstruction | Horizontal | BelowLeft | BelowRight => Blocked,
+                            Vertical | TopLeft | TopRight => Free,
+                        }
+                    };
+                    let right = if col == cols - 1 {
+                        Blocked
+                    } else {
+                        let right_pos = grid.at((row, col + 1));
+                        match right_pos {
+                            Damaged => Unknown,
+                            Obstruction | Vertical | TopRight | BelowRight => Blocked,
+                            Horizontal | TopLeft | BelowLeft => Free,
+                        }
+                    };
+                    //dbg!((row, col));
+                    //dbg!(top, left, bottom, right);
+                    let new = match (top, left, bottom, right) {
+                        (Blocked, Blocked, _, _) => BelowRight,
+                        (Blocked, _, Blocked, _) => Horizontal,
+                        (Blocked, _, _, Blocked) => BelowLeft,
+                        (_, Blocked, Blocked, _) => TopRight,
+                        (_, Blocked, _, Blocked) => Vertical,
+                        (_, _, Blocked, Blocked) => TopLeft,
+                        (Free, Free, _, _) => TopLeft,
+                        (Free, _, Free, _) => Vertical,
+                        (Free, _, _, Free) => TopRight,
+                        (_, Free, Free, _) => BelowLeft,
+                        (_, Free, _, Free) => Horizontal,
+                        (_, _, Free, Free) => BelowRight,
+                        _ => Damaged,
+                    };
+                    if new == Damaged {
+                        continue;
+                    }
+                    *grid.at_mut((row, col)) = new;
+                    // TODO maybe update surroundings only to reduce time
+                    changed = true;
+                }
+            }
+            //println!("{:#?}", grid);
+            if !changed {
+                break;
+            }
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -118,88 +204,15 @@ enum Connection {
 
 pub fn part1(input: &str) -> usize {
     let mut grid = Grid::parse(input);
-    let rows = grid.rows.len();
-    let cols = grid.rows[0].len();
-    use Connection::*;
-    use Tile::*;
-    loop {
-        let mut changed = false;
-        for row in 0..rows {
-            for col in 0..cols {
-                let this = grid.at((row, col));
-                if this != Damaged {
-                    continue;
-                }
-                let top = if row == 0 {
-                    Blocked
-                } else {
-                    let top_pos = grid.at((row - 1, col));
-                    match top_pos {
-                        Obstruction | Horizontal | TopLeft | TopRight => Blocked,
-                        Damaged => Unknown,
-                        Vertical | BelowLeft | BelowRight => Free,
-                    }
-                };
-                let left = if col == 0 {
-                    Blocked
-                } else {
-                    let left_pos = grid.at((row, col - 1));
-                    match left_pos {
-                        Damaged => Unknown,
-                        Obstruction | Vertical | TopLeft | BelowLeft => Blocked,
-                        Horizontal | TopRight | BelowRight => Free,
-                    }
-                };
-                let bottom = if row == rows - 1 {
-                    Blocked
-                } else {
-                    let bottom_pos = grid.at((row + 1, col));
-                    match bottom_pos {
-                        Damaged => Unknown,
-                        Obstruction | Horizontal | BelowLeft | BelowRight => Blocked,
-                        Vertical | TopLeft | TopRight => Free,
-                    }
-                };
-                let right = if col == cols - 1 {
-                    Blocked
-                } else {
-                    let right_pos = grid.at((row, col + 1));
-                    match right_pos {
-                        Damaged => Unknown,
-                        Obstruction | Vertical | TopRight | BelowRight => Blocked,
-                        Horizontal | TopLeft | BelowLeft => Free,
-                    }
-                };
-                //dbg!((row, col));
-                //dbg!(top, left, bottom, right);
-                let new = match (top, left, bottom, right) {
-                    (Blocked, Blocked, _, _) => BelowRight,
-                    (Blocked, _, Blocked, _) => Horizontal,
-                    (Blocked, _, _, Blocked) => BelowLeft,
-                    (_, Blocked, Blocked, _) => TopRight,
-                    (_, Blocked, _, Blocked) => Vertical,
-                    (_, _, Blocked, Blocked) => TopLeft,
-                    (Free, Free, _, _) => TopLeft,
-                    (Free, _, Free, _) => Vertical,
-                    (Free, _, _, Free) => TopRight,
-                    (_, Free, Free, _) => BelowLeft,
-                    (_, Free, _, Free) => Horizontal,
-                    (_, _, Free, Free) => BelowRight,
-                    _ => Damaged,
-                };
-                if new == Damaged {
-                    continue;
-                }
-                *grid.at_mut((row, col)) = new;
-                // TODO maybe update surroundings only to reduce time
-                changed = true;
-            }
-        }
-        //println!("{:#?}", grid);
-        if !changed {
-            break;
-        }
-    }
+    grid.fill_obvious();
+    println!("{:#?}", grid);
+    grid.time()
+}
+
+pub fn part2(input: &str) -> usize {
+    let mut grid = Grid::parse(input);
+    grid.fill_obvious();
+    todo!();
     println!("{:#?}", grid);
     grid.time()
 }
@@ -208,20 +221,14 @@ pub fn part1(input: &str) -> usize {
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_part1() {
-        let input = "F-7
-|#|
-L-J";
-        assert_eq!(part1(input), 50104);
-        let input = "...#..
+    const INPUT1: &str = "...#..
 ......
 F...F.
 L..7..
 ......
 ...#..";
-        assert_eq!(part1(input), 290521);
-        let input = "..........
+
+    const INPUT2: &str = "..........
 .|.F..|...
 ..|....-..
 ...L.F-..J
@@ -231,6 +238,20 @@ L...#...-.
 |.........
 ..||..-.-.
 ..........";
-        assert_eq!(part1(input), 1853455);
+
+    #[test]
+    fn test_part1() {
+        let input = "F-7
+|#|
+L-J";
+        assert_eq!(part1(input), 50104);
+        assert_eq!(part1(INPUT1), 290521);
+        assert_eq!(part1(INPUT2), 1853455);
+    }
+
+    #[test]
+    fn test_part2() {
+        assert_eq!(part2(INPUT1), 662985);
+        assert_eq!(part2(INPUT2), 2663193);
     }
 }
