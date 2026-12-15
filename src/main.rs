@@ -6,6 +6,7 @@ mod day5;
 mod day6;
 mod day7;
 mod day8;
+mod day9;
 
 fn main() {
     let d1p1 = day1::part1(&read_file("input/day1.txt"));
@@ -45,8 +46,10 @@ fn main() {
     // println!("Day 7 Part 2: {},{}", d7p2.0, d7p2.1);
     let d8p1 = day8::part1(&read_file("input/day8.txt"));
     println!("Day 8 Part 1: {}", d8p1);
-    let d8p2 = day8::part2(&read_file("input/day8.txt"));
-    println!("Day 8 Part 2: {}", d8p2);
+    // let d8p2 = day8::part2(&read_file("input/day8.txt"));
+    // println!("Day 8 Part 2: {}", d8p2);
+    let d9p1 = day9::part1(&read_file("input/day9.txt"));
+    println!("Day 9 Part 1: {}", d9p1);
 }
 
 fn read_file(path: &str) -> String {
