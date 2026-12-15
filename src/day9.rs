@@ -205,7 +205,7 @@ enum Connection {
 pub fn part1(input: &str) -> usize {
     let mut grid = Grid::parse(input);
     grid.fill_obvious();
-    println!("{:#?}", grid);
+    //println!("{:#?}", grid);
     grid.time()
 }
 
