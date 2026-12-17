@@ -50,29 +50,35 @@ impl Operation {
         }
         operations
     }
+
+    fn apply(&self, acc: isize) -> isize {
+        if let Some(cond) = &self.cond
+            && !cond(acc)
+        {
+            return acc;
+        }
+        (self.op)(acc)
+    }
 }
 
 pub fn part1(input: &str) -> isize {
     let operations = Operation::parse(input);
     let mut acc = 2026;
     for op in operations {
-        if let Some(cond) = &op.cond
-            && !cond(acc)
-        {
-            continue;
-        }
-        acc = (op.op)(acc);
+        acc = op.apply(acc);
     }
     acc
+}
+
+pub fn part2(input: &str) -> usize {
+    todo!()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_part1() {
-        let input = "acc = acc + 48 if acc < 460
+    const INPUT: &str = "acc = acc + 48 if acc < 460
 acc = 1538 - acc
 acc = 2109 - acc if acc > 1055
 acc = acc + 513
@@ -84,6 +90,14 @@ acc = 4765 - acc if acc < 2382
 acc = acc + -1 if acc < 2384
 acc = 4769 - acc if acc < 2385
 acc = acc + -359";
-        assert_eq!(part1(input), 3545);
+
+    #[test]
+    fn test_part1() {
+        assert_eq!(part1(INPUT), 3545);
+    }
+
+    #[test]
+    fn test_part2() {
+        assert_eq!(part2(INPUT), 40);
     }
 }
